@@ -1,87 +1,123 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VP-001 Vidéoprojecteur | Prêt de matériel</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css" rel="stylesheet">
-</head>
-<body class="d-flex flex-column min-vh-100">
+<?php
+try {
+    $pdo = new PDO('sqlite:' . __DIR__ . '/data/pret.sqlite');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    $pdo->exec('PRAGMA foreign_keys = ON');
+} catch (PDOException $e) {
+    die('Erreur de connexion à la base de données.');
+}
 
-  <header class="header">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-      <div class="container">
+$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
-        <!-- Marque -->
-        <a class="navbar-brand" href="index.html">Prêt de matériel</a>
+if ($id <= 0) {
+    http_response_code(404);
+    $erreur = "Équipement introuvable.";
+    $equipement = null;
+    $prets = [];
+} else {
+    $stmt = $pdo->prepare(
+        "SELECT id, reference, designation, etat FROM equipements WHERE id = ?"
+    );
+    $stmt->execute([$id]);
+    $equipement = $stmt->fetch();
 
-        <!-- Bouton de repli (mobile) -->
-        <button class="navbar-toggler" type="button"
-                data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
-                aria-controls="menuPrincipal" aria-expanded="false"
-                aria-label="Afficher ou masquer le menu">
-          <span class="navbar-toggler-icon"></span>
-        </button>
+    if ($equipement === false) {
+        http_response_code(404);
+        $erreur = "Équipement introuvable.";
+        $equipement = null;
+        $prets = [];
+    } else {
+        $stmt = $pdo->prepare(
+            "SELECT emprunteur, date_sortie, date_retour_prevue, date_retour_effective
+             FROM prets
+             WHERE equipement_id = ?
+             ORDER BY date_sortie DESC, id DESC"
+        );
+        $stmt->execute([$id]);
+        $prets = $stmt->fetchAll();
+    }
+}
 
-        <!-- Bloc qui se replie -->
-        <div class="collapse navbar-collapse" id="menuPrincipal">
-          <ul class="navbar-nav ms-auto">
-            <li class="nav-item">
-              <a class="nav-link" href="index.html">Accueil</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link active" href="liste.html">Équipements</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="formulaire.html">Nouveau prêt</a>
-            </li>
-          </ul>
-        </div>
+function badgeEtat(string $etat): string
+{
+    return match ($etat) {
+        'Disponible' => 'text-bg-success',
+        'Prêté'      => 'text-bg-warning',
+        'En panne'   => 'text-bg-danger',
+        default      => 'text-bg-secondary',
+    };
+}
 
-      </div>
-    </nav>
-  </header>
+function formatDate(?string $date): string
+{
+    if ($date === null || $date === '') {
+        return '—';
+    }
+    $dt = DateTime::createFromFormat('Y-m-d', $date);
+    return $dt ? $dt->format('d/m/Y') : $date;
+}
+
+$pageTitle = $equipement
+    ? $equipement['reference'] . ' ' . $equipement['designation']
+    : 'Équipement introuvable';
+$activeNav = 'equipements';
+require __DIR__ . '/inc/header.php';
+?>
 
   <main class="container my-4 flex-grow-1">
 
-    <!-- Lien de retour -->
-    <a href="liste.html" class="d-inline-block mb-3">← Retour à la liste</a>
+    <a href="liste.php" class="d-inline-block mb-3">← Retour à la liste</a>
 
-    <!-- Fiche de l'équipement -->
-    <div class="card mb-4">
-      <div class="card-body">
+    <?php if ($equipement === null): ?>
 
-        <!-- Titre à gauche, pastille d'état à droite -->
-        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-          <h1 class="h3 mb-0">VP-001 · Vidéoprojecteur</h1>
-          <span class="badge rounded-pill text-bg-success">Disponible</span>
-        </div>
-
-        <p class="text-body-secondary">Salle B12 · acheté en 2023</p>
-
-        <!-- Lien vers le formulaire, présenté comme un bouton -->
-        <a href="formulaire.html" class="btn btn-primary">Emprunter</a>
-
+      <div class="alert alert-danger" role="alert">
+        <?= e($erreur ?? "Équipement introuvable.") ?>
       </div>
-    </div>
 
-    <!-- Historique -->
-    <h2 class="h5 mb-3">Historique des prêts</h2>
-    <ul class="list-group">
-      <li class="list-group-item">Rakoto · 12/11 → 14/11</li>
-      <li class="list-group-item">Rasoa · 03/11 → 05/11</li>
-    </ul>
+    <?php else: ?>
+
+      <div class="card mb-4">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+            <h1 class="h3 mb-0">
+              <?= e($equipement['reference']) ?>
+              · <?= e($equipement['designation']) ?>
+            </h1>
+            <span class="badge rounded-pill <?= badgeEtat($equipement['etat']) ?>">
+              <?= e($equipement['etat']) ?>
+            </span>
+          </div>
+
+          <?php if ($equipement['etat'] === 'Disponible'): ?>
+            <a href="formulaire.php?equipement=<?= (int)$equipement['id'] ?>" class="btn btn-primary">Emprunter</a>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <h2 class="h5 mb-3">Historique des prêts</h2>
+
+      <?php if (empty($prets)): ?>
+        <p class="text-body-secondary">Aucun prêt enregistré pour cet équipement.</p>
+      <?php else: ?>
+        <ul class="list-group">
+          <?php foreach ($prets as $p): ?>
+            <li class="list-group-item">
+              <?= e($p['emprunteur']) ?>
+              · <?= e(formatDate($p['date_sortie'])) ?>
+              → <?= e(formatDate($p['date_retour_prevue'])) ?>
+              <?php if ($p['date_retour_effective'] !== null && $p['date_retour_effective'] !== ''): ?>
+                <span class="text-body-secondary">
+                  (retour effectif : <?= e(formatDate($p['date_retour_effective'])) ?>)
+                </span>
+              <?php endif; ?>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+
+    <?php endif; ?>
 
   </main>
 
-  <!-- Pied de page : texte discret, centré, séparé du contenu par un trait -->
-  <footer class="footer border-top py-3 text-center text-body-secondary small">
-    <div class="container">
-      <p class="mb-0">© 2026 ITUniversity</p>
-    </div>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<?php require __DIR__ . '/inc/footer.php'; ?>

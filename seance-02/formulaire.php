@@ -1,94 +1,171 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nouveau prêt | Prêt de matériel</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css" rel="stylesheet">
-</head>
-<body class="d-flex flex-column min-vh-100">
+<?php
+try {
+    $pdo = new PDO('sqlite:' . __DIR__ . '/data/pret.sqlite');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    $pdo->exec('PRAGMA foreign_keys = ON');
+} catch (PDOException $e) {
+    die('Erreur de connexion à la base de données.');
+}
 
-  <header class="header">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-      <div class="container">
+$emprunteur    = '';
+$email         = '';
+$equipement    = '';
+$date_sortie   = '';
+$date_retour   = '';
+$remarques     = '';
+$erreurs       = [];
 
-        <!-- Marque -->
-        <a class="navbar-brand" href="index.html">Prêt de matériel</a>
+$equipementPreselectionne = isset($_GET['equipement']) ? (int)$_GET['equipement'] : null;
 
-        <!-- Bouton de repli (mobile) -->
-        <button class="navbar-toggler" type="button"
-                data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
-                aria-controls="menuPrincipal" aria-expanded="false"
-                aria-label="Afficher ou masquer le menu">
-          <span class="navbar-toggler-icon"></span>
-        </button>
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-        <!-- Bloc qui se replie -->
-        <div class="collapse navbar-collapse" id="menuPrincipal">
-          <ul class="navbar-nav ms-auto">
-            <li class="nav-item">
-              <a class="nav-link" href="index.html">Accueil</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="liste.html">Équipements</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link active" aria-current="page" href="formulaire.html">Nouveau prêt</a>
-            </li>
-          </ul>
-        </div>
+    $emprunteur  = trim($_POST['emprunteur']  ?? '');
+    $email       = trim($_POST['email']       ?? '');
+    $equipement  = trim($_POST['equipement']  ?? '');
+    $date_sortie = trim($_POST['date_sortie'] ?? '');
+    $date_retour = trim($_POST['date_retour'] ?? '');
+    $remarques   = trim($_POST['remarques']   ?? '');
 
-      </div>
-    </nav>
-  </header>
+    if ($emprunteur === '') {
+        $erreurs[] = "Le nom de l'emprunteur est obligatoire.";
+    }
 
-  <!-- Contenu centré dans un conteneur, marges verticales my-4 -->
+    if ($email === '') {
+        $erreurs[] = "L'adresse e-mail est obligatoire.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $erreurs[] = "L'adresse e-mail n'est pas valide.";
+    }
+
+    if ($date_sortie === '') {
+        $erreurs[] = "La date de sortie est obligatoire.";
+    }
+    if ($date_retour === '') {
+        $erreurs[] = "La date de retour prévue est obligatoire.";
+    }
+
+    if ($date_sortie !== '' && $date_retour !== '' && $date_retour < $date_sortie) {
+        $erreurs[] = "La date de retour prévue ne peut pas être antérieure à la date de sortie.";
+    }
+
+    if ($equipement === '') {
+        $erreurs[] = "Vous devez choisir un équipement.";
+    } else {
+        $stmt = $pdo->prepare(
+            "SELECT id FROM equipements WHERE id = ? AND etat = 'Disponible'"
+        );
+        $stmt->execute([$equipement]);
+        if ($stmt->fetch() === false) {
+            $erreurs[] = "L'équipement sélectionné n'est pas disponible.";
+        }
+    }
+
+    if (empty($erreurs)) {
+        try {
+            $pdo->beginTransaction();
+
+            $stmt = $pdo->prepare(
+                "INSERT INTO prets (equipement_id, emprunteur, email, date_sortie, date_retour_prevue, remarques)
+                 VALUES (?, ?, ?, ?, ?, ?)"
+            );
+            $stmt->execute([
+                $equipement,
+                $emprunteur,
+                $email,
+                $date_sortie,
+                $date_retour,
+                $remarques,
+            ]);
+
+            $stmt2 = $pdo->prepare(
+                "UPDATE equipements SET etat = 'Prêté' WHERE id = ?"
+            );
+            $stmt2->execute([$equipement]);
+
+            $pdo->commit();
+
+            header('Location: detail.php?id=' . (int)$equipement);
+            exit;
+
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            $erreurs[] = "Une erreur est survenue lors de l'enregistrement. Veuillez réessayer.";
+        }
+    }
+}
+
+$stmt = $pdo->query(
+    "SELECT id, reference, designation FROM equipements WHERE etat = 'Disponible' ORDER BY designation"
+);
+$equipements = $stmt->fetchAll();
+
+$equipementSelectionne = $equipement !== '' ? (int)$equipement : $equipementPreselectionne;
+
+$pageTitle = 'Nouveau prêt';
+$activeNav = 'nouveau';
+require __DIR__ . '/inc/header.php';
+?>
+
   <main id="main-content" class="container my-4 flex-grow-1">
     <div class="row justify-content-center">
       <div class="col-12 col-md-10 col-lg-8">
 
         <h1 class="mb-4">Nouveau prêt</h1>
 
-        <!-- g-3 : même espace (1 rem) entre tous les champs -->
-        <form action="#" method="post" class="row g-3">
+        <?php if (!empty($erreurs)): ?>
+          <div class="alert alert-danger" role="alert">
+            <ul class="mb-0">
+              <?php foreach ($erreurs as $err): ?>
+                <li><?= e($err) ?></li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
+        <?php endif; ?>
+
+        <form action="formulaire.php" method="post" class="row g-3">
 
           <div class="col-12">
             <label for="emprunteur" class="form-label">Nom de l'emprunteur</label>
-            <input type="text" class="form-control" id="emprunteur" name="emprunteur" required>
+            <input type="text" class="form-control" id="emprunteur" name="emprunteur"
+                   value="<?= e($emprunteur) ?>" required>
           </div>
 
           <div class="col-12">
             <label for="email" class="form-label">E-mail</label>
-            <input type="email" class="form-control" id="email" name="email" required>
+            <input type="email" class="form-control" id="email" name="email"
+                   value="<?= e($email) ?>" required>
           </div>
 
           <div class="col-12">
             <label for="equipement" class="form-label">Équipement</label>
             <select class="form-select" id="equipement" name="equipement">
-              <option value="VP-001">Vidéoprojecteur</option>
-              <option value="CAM-002">Caméra HD</option>
-              <option value="LAP-003">Ordinateur portable</option>
+              <?php foreach ($equipements as $eq): ?>
+                <option value="<?= (int)$eq['id'] ?>"
+                  <?= ($equipementSelectionne === (int)$eq['id']) ? 'selected' : '' ?>>
+                  <?= e($eq['designation']) ?>
+                  (<?= e($eq['reference']) ?>)
+                </option>
+              <?php endforeach; ?>
             </select>
           </div>
 
-          <!-- Les deux dates : empilées sur mobile, côte à côte dès md -->
           <div class="col-12 col-md-6">
             <label for="date_sortie" class="form-label">Date de sortie</label>
-            <input type="date" class="form-control" id="date_sortie" name="date_sortie" required>
+            <input type="date" class="form-control" id="date_sortie" name="date_sortie"
+                   value="<?= e($date_sortie) ?>" required>
           </div>
 
           <div class="col-12 col-md-6">
             <label for="date_retour" class="form-label">Retour prévu</label>
-            <input type="date" class="form-control" id="date_retour" name="date_retour" required>
+            <input type="date" class="form-control" id="date_retour" name="date_retour"
+                   value="<?= e($date_retour) ?>" required>
           </div>
 
           <div class="col-12">
             <label for="remarques" class="form-label">Remarques</label>
-            <textarea class="form-control" id="remarques" name="remarques" rows="3"></textarea>
+            <textarea class="form-control" id="remarques" name="remarques" rows="3"><?= e($remarques) ?></textarea>
           </div>
 
-          <!-- Bouton principal plein -->
           <div class="col-12">
             <button type="submit" class="btn btn-primary">Enregistrer le prêt</button>
           </div>
@@ -99,13 +176,4 @@
     </div>
   </main>
 
-  <!-- Pied de page : texte discret, centré, séparé du contenu par un trait -->
-  <footer class="footer border-top py-3 text-center text-body-secondary small">
-    <div class="container">
-      <p class="mb-0">© 2026 ITUniversity</p>
-    </div>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<?php require __DIR__ . '/inc/footer.php'; ?>
