@@ -6,8 +6,9 @@ $pdo = connecter();
 $q = $_GET['q'] ?? '';
 
 if ($q !== '') {
-    $sql = "SELECT * FROM equipements WHERE designation LIKE '%$q%' ORDER BY reference";
-    $equipements = $pdo->query($sql)->fetchAll();
+    $stmt = $pdo->prepare('SELECT * FROM equipements WHERE designation LIKE ? ORDER BY reference');
+    $stmt->execute(['%' . $q . '%']);
+    $equipements = $stmt->fetchAll();
 } else {
     $equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetchAll();
 }

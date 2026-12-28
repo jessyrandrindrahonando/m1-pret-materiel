@@ -143,7 +143,7 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 ## 7. Défi de niveau 3 (si réalisé)
 
 - **Défi choisi** (A, B, C ou D) :
-- **Démarche suivie** :
+- **Démarche suivie** : D
 - **Résultat** (captures dans `journal/seance-02/captures/`) :
 - **Limites constatées** :
 
@@ -157,15 +157,15 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 **2. Pourquoi une requête préparée plutôt qu'une concaténation ?**
 
-> 
+> La requête préparée c'est quand lla requête et les valeurs sont envoyés séparéement 
 
 **3. Rôle de `htmlspecialchars`, et faille évitée**
 
-> 
+> 9a permet de transformer les balises comme "<>" en texte pour que le navigateur les affiche comme ça et non les execute
 
 **4. Pourquoi rediriger après un POST réussi ?**
 
-> 
+> Pour que l'acualisation ne renvoi pas le formulaire et enregistre les informations une deuxième fois
 
 **5. Différence entre `include` et `require`**
 
@@ -173,19 +173,19 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 **6. Deux défauts de l'organisation actuelle du code (une page, un fichier)**
 
-> 
+> La structure de fichier: les pages mélange tous ensemble, comme le sql, la logique, et le html. 
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** : 
+- **Une notion maintenant claire** : savoir expliqué les balises comme telles
 - **Une notion encore floue** :
 - **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Part du travail assistée par l'IA** (estimation en %) : 5
 - **Trois répétitions ou défauts repérés dans mon code actuel** (pour la séance 3) :
-  1.
-  2.
+  1. La connexion PDO 
+  2. La fonction e()
   3.
 - **Question à poser en début de séance 3** :
 
@@ -193,11 +193,11 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | ☐ | ☐ |
-| Connexion et requêtes avec PDO | ☐ | ☐ | ☐ | ☐ |
-| Requêtes préparées | ☐ | ☐ | ☐ | ☐ |
-| Traitement d'un formulaire POST | ☐ | ☐ | ☐ | ☐ |
-| Échappement et failles XSS | ☐ | ☐ | ☐ | ☐ |
+| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | ☒ | ☐ |
+| Connexion et requêtes avec PDO | ☐ | ☐ | ☒ | ☐ |
+| Requêtes préparées | ☐ | ☐ | ☒ | ☐ |
+| Traitement d'un formulaire POST | ☐ | ☐ | ☒ | ☐ |
+| Échappement et failles XSS | ☐ | ☐ | ☒ | ☐ |
 
 ---
 

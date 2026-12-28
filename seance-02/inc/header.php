@@ -21,7 +21,7 @@ $activeNav = $activeNav ?? '';
   <header class="header">
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
       <div class="container">
-        <a class="navbar-brand" href="index.html">Prêt de matériel</a>
+        <a class="navbar-brand" href="index.php">Prêt de matériel</a>
         <button class="navbar-toggler" type="button"
                 data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
                 aria-controls="menuPrincipal" aria-expanded="false"
@@ -31,7 +31,7 @@ $activeNav = $activeNav ?? '';
         <div class="collapse navbar-collapse" id="menuPrincipal">
           <ul class="navbar-nav ms-auto">
             <li class="nav-item">
-              <a class="nav-link <?= $activeNav === 'accueil' ? 'active' : '' ?>" href="index.html">Accueil</a>
+              <a class="nav-link <?= $activeNav === 'accueil' ? 'active' : '' ?>" href="index.php">Accueil</a>
             </li>
             <li class="nav-item">
               <a class="nav-link <?= $activeNav === 'equipements' ? 'active' : '' ?>" href="liste.php">Équipements</a>
