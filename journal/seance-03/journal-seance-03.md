@@ -8,7 +8,7 @@
 | **Durée réelle** | |
 | **Dépôt public** | https://github.com/jessyrandrindrahonando/m1-pret-materiel.git |
 | **Chemin de ce journal** | `journal/seance-03/journal-seance-03.md` |
-| **Dernier commit** |  30-12-2026 |
+| **Dernier commit** |  28-12-2026 |
 | **Système et version de PHP** | windows 10, php 8.3.36 |
 
 ---
