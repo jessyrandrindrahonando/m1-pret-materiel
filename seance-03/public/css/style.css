@@ -1,0 +1,51 @@
+/* ==========================================================
+   Charte ITU : à coller EN HAUT de css/style.css
+   (style.css est chargé après Bootstrap, donc ces règles
+   l'emportent à spécificité égale)
+   Bleu  #222E76 = rgb(34, 46, 118)
+   Vert  #76B729 = rgb(118, 183, 41)
+   ========================================================== */
+
+:root {
+  /* Couleur primaire : version hexadécimale ET version "rgb" */
+  --bs-primary: #222E76;
+  --bs-primary-rgb: 34, 46, 118;
+
+  /* Couleur de succès (pastille « Disponible ») = vert ITU */
+  --bs-success: #76B729;
+  --bs-success-rgb: 118, 183, 41;
+
+  /* Liens : bleu ITU, un peu plus foncé au survol (#1B255E) */
+  --bs-link-color: #222E76;
+  --bs-link-color-rgb: 34, 46, 118;
+  --bs-link-hover-color: #1B255E;
+  --bs-link-hover-color-rgb: 27, 37, 94;
+}
+
+/* Bouton principal : Bootstrap lui donne ses propres variables,
+   il faut donc les redéfinir sur la classe elle-même */
+.btn-primary {
+  --bs-btn-bg: #222E76;
+  --bs-btn-border-color: #222E76;
+  --bs-btn-hover-bg: #1B255E;
+  --bs-btn-hover-border-color: #1B255E;
+  --bs-btn-active-bg: #182053;
+  --bs-btn-active-border-color: #182053;
+  --bs-btn-disabled-bg: #222E76;
+  --bs-btn-disabled-border-color: #222E76;
+  --bs-btn-focus-shadow-rgb: 34, 46, 118;
+}
+
+/* Pastille verte : le blanc sur #76B729 est trop peu contrasté
+   (environ 2,5:1). Un texte sombre atteint environ 7:1.
+   !important car Bootstrap impose lui-même son blanc avec !important */
+.text-bg-success {
+  color: #1A1A1A !important;
+}
+
+/* Champs de formulaire : halo de focus aux couleurs ITU */
+.form-control:focus,
+.form-select:focus {
+  border-color: #A7ABC8;
+  box-shadow: 0 0 0 0.25rem rgba(34, 46, 118, 0.25);
+}
