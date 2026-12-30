@@ -4,7 +4,7 @@
 | :---- | :---- |
 | **Numéro ETU** | ETU002590 |
 | **Nom et prénom** | RANDRINDRAHONANDO Juliette Fy-Tia Jessy |
-| **Date** | 22-12-2026 |
+| **Date** | 30-12-2026 |
 | **Durée réelle** | |
 | **Dépôt public** | https://github.com/jessyrandrindrahonando/m1-pret-materiel.git |
 | **Chemin de ce journal** | `journal/seance-03/journal-seance-03.md` |
